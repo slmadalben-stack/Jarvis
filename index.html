@@ -210,13 +210,15 @@ body.alert .reactor{filter:drop-shadow(0 0 18px rgba(255,179,71,.85)); animation
     <g class="bi b2"><g class="sp s2"><circle cx="100" cy="100" r="82" class="l2"/></g></g>
     <g class="bi b3"><g class="sp s3"><circle cx="100" cy="100" r="54" class="l3"/></g></g>
     <g class="bi b4"><circle cx="100" cy="100" r="36" class="l4"/></g>
+    <g class="sp s2"><rect x="94" y="30" width="12" height="15" rx="2" class="coil" transform="rotate(0 100 100)"/><rect x="94" y="30" width="12" height="15" rx="2" class="coil" transform="rotate(36 100 100)"/><rect x="94" y="30" width="12" height="15" rx="2" class="coil" transform="rotate(72 100 100)"/><rect x="94" y="30" width="12" height="15" rx="2" class="coil" transform="rotate(108 100 100)"/><rect x="94" y="30" width="12" height="15" rx="2" class="coil" transform="rotate(144 100 100)"/><rect x="94" y="30" width="12" height="15" rx="2" class="coil" transform="rotate(180 100 100)"/><rect x="94" y="30" width="12" height="15" rx="2" class="coil" transform="rotate(216 100 100)"/><rect x="94" y="30" width="12" height="15" rx="2" class="coil" transform="rotate(252 100 100)"/><rect x="94" y="30" width="12" height="15" rx="2" class="coil" transform="rotate(288 100 100)"/><rect x="94" y="30" width="12" height="15" rx="2" class="coil" transform="rotate(324 100 100)"/></g>
+    <path d="M100 68L128 116H72Z" class="tri"/>
     <g class="bi b5"><circle cx="100" cy="100" r="25" class="core"/></g>
   </svg>
   <div id="bootlog" class="bootlog" aria-live="polite"></div>
 </section>
 
 <form id="form" class="ui" style="--d:.25s">
-  <textarea id="input" rows="1" placeholder="Komut yaz, örn. 10 dk sayaç" enterkeyhint="send"></textarea>
+  <textarea id="input" rows="1" placeholder="Jarvis’e yaz..." enterkeyhint="send"></textarea>
   <button id="send" type="submit" disabled>Gönder</button>
 </form>
 
@@ -257,6 +259,9 @@ body.alert .reactor{filter:drop-shadow(0 0 18px rgba(255,179,71,.85)); animation
 <label>API anahtarı (boş bırakırsan değişmez)<input id="sKey" type="password" autocomplete="off"></label>
 <button id="sVoice" class="icon" type="button"></button>
 <button id="sSum" class="icon" type="button">Günlük özeti oku</button>
+<label>Üslup<select id="sStyle"><option value="resmi">Resmi</option><option value="samimi">Samimi</option><option value="esprili">Esprili</option></select></label>
+<a href="https://aistudio.google.com/apikey" target="_blank" style="color:var(--arc)">API anahtarı al ➜</a>
+<details><summary>Komutlar</summary><p>sabah özeti · yapılacak: ödev · tamamlandı 1 · alışveriş: süt · alındı 1 · 50 lira yemek · harcamalar · 25 dakika çalışacağım · youtube aç · gmail aç · mikrofonu aç · fotoğraf · hologram aç</p></details>
 <button id="sSave" class="icon" type="button">Kaydet ve kapat</button>
 </div></div>
 <div id="holo" hidden role="dialog" aria-label="Hologram">
@@ -1005,6 +1010,7 @@ body.alert .reactor{filter:drop-shadow(0 0 18px rgba(255,179,71,.85)); animation
     while(hist.length&&hist[0].role!=='user')hist.shift();
     var nm=fetchStore('jarvis-name','');
     if(nm)sys+='\nKullanıcının adı: '+nm;
+    sys+='\nÜslup: '+fetchStore('jarvis-style','resmi')+'. "ders:" ile başlayan konuyu basitçe ve örnekle anlat.';
     var body=hist.map(function(m){return {role:m.role==='assistant'?'model':'user',parts:[{text:m.content}]}});
     if(photo){body[body.length-1].parts.push({inlineData:{mimeType:'image/jpeg',data:photo}}); photo=null; $('#camBtn').setAttribute('aria-pressed','false')}
     setBusy(true);
@@ -1017,15 +1023,59 @@ body.alert .reactor{filter:drop-shadow(0 0 18px rgba(255,179,71,.85)); animation
     })}).catch(function(e){return 'Gemini bağlantı hatası, efendim: '+e.message})
       .then(function(r){setBusy(false); return r});
   }
+  function command(s){
+    if(/^mikrofon(u)? aç/.test(s)){$('#micBtn').onclick(); return 'Dinliyorum, efendim.'}
+    if(/^fotoğraf/.test(s)){$('#camIn').click(); return 'Fotoğrafı seçin, sonra sorunuzu yazın.'}
+    if(/^ayarlar/.test(s)){$('#setBtn').click(); return 'Ayarlar açık.'}
+    if(/^notlar(ı)? (aç|kapat|göster)/.test(s)){$('#notesBtn').click(); return 'Tamam, efendim.'}
+    if(/^ses(i)? (aç|kapat)/.test(s)){if(/kapat/.test(s)===speak)$('#ttsBtn').click(); return speak?'Ses açık.':'Ses kapalı.'}
+    if(/^yeni sohbet/.test(s)){$('#newBtn').click(); return 'Yeni sohbet.'}
+    var m;
+    if(/(api|ipa?)\s*anahtar|anahtar.*(nasıl|nereden)/.test(s))return '1. aistudio.google.com/apikey adresini açın (18 yaş sınırı vardır).\n2. Google hesabınızla girin.\n3. Create API key düğmesine basın.\n4. Anahtarı kopyalayın.\n5. Buraya ayarlar yazıp API anahtarı kutusuna yapıştırın ve kaydedin.\nAnahtarı kimseyle paylaşmayın.';
+    if(/^yardım/.test(s))return 'Komutlar: mikrofonu aç, fotoğraf, ayarlar, notları aç, sesi aç/kapat, hologram aç, yeni sohbet, sabah özeti, yapılacak: ..., tamamlandı 1, yapılacaklar, alışveriş: ..., alındı 1, alışveriş listesi, listeyi paylaş, 50 lira yemek, harcamalar, youtube aç, gmail aç, üslup resmi/samimi/esprili, 25 dakika çalışacağım, odaktan çık, ingilizceye çevir: ..., ders: ...';
+    if(m=s.match(/^(youtube|gmail|gemini)\s*aç/)){var u={youtube:'https://youtube.com',gmail:'https://mail.google.com',gemini:'https://gemini.google.com'}[m[1]], n=m[1];
+      setTimeout(function(){var a=document.createElement('a'); a.href=u; a.target='_blank'; a.textContent='➜ '+n; a.className='msg sys'; newTurn().appendChild(a)},0); return 'Bağlantıya dokunun, efendim.'}
+    if(m=s.match(/^üslup\s+(resmi|samimi|esprili)/)){store('jarvis-style',m[1]); return 'Üslubum artık '+m[1]+'.'}
+    if(m=s.match(/^yapılacak\s*:\s*(.+)/))return push('todo',m[1]);
+    if(m=s.match(/^tamamlandı\s*:?\s*(\d+)/))return drop('todo',+m[1]);
+    if(/^yapılacaklar/.test(s))return show('todo','Yapılacaklar');
+    if(m=s.match(/^alışveriş\s*:\s*(.+)/))return push('shop',m[1]);
+    if(m=s.match(/^alındı\s*:?\s*(\d+)/))return drop('shop',+m[1]);
+    if(/listeyi paylaş/.test(s)){var tx=show('shop','Alışveriş'); if(navigator.share)navigator.share({text:tx}).catch(function(){}); return tx}
+    if(/^alışveriş/.test(s))return show('shop','Alışveriş');
+    if(m=s.match(/^(\d+(?:[.,]\d+)?)\s*(?:lira|tl)\s+(.+)/))return push('spend',m[1]+' TL '+m[2]);
+    if(/harcamaları sil/.test(s)){store('spend',[]); return 'Harcamalar silindi.'}
+    if(/^harcama/.test(s))return show('spend','Harcamalar')+'\nToplam: '+fetchStore('spend',[]).reduce(function(a,x){return a+parseFloat(x.replace(',','.'))},0)+' TL';
+    if(/sabah özeti/.test(s)){var r=greet()+' Saat '+new Date().toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'})+'.\n'+show('todo','Yapılacaklar')+'\n'+(notes.length?'Notlar: '+notes.join(', '):'Not yok.'); say(r); return r}
+    if(m=s.match(/^(\d+)\s*(?:dakika|dk)\s*(?:çalışacağım|odak)/)){focus(+m[1]); return 'Odak modu başladı.'}
+    if(/odaktan çık/.test(s)){focus(0); return 'Odak modu bitti.'}
+    return '';
+  }
+  $('#setBtn').addEventListener('click',function(){$('#sStyle').value=fetchStore('jarvis-style','resmi')});
+  $('#sSave').addEventListener('click',function(){store('jarvis-style',$('#sStyle').value)});
+  function push(k,v){var l=fetchStore(k,[]); l.push(v); store(k,l); return 'Eklendi: '+v}
+  function drop(k,n){var l=fetchStore(k,[]); if(!l[n-1])return 'O numara yok.'; var x=l.splice(n-1,1); store(k,l); return 'Tamam: '+x}
+  function show(k,title){var l=fetchStore(k,[]); return l.length?title+':\n'+l.map(function(x,i){return (i+1)+'. '+x}).join('\n'):title+' boş.'}
+  var ac=null, ft=null;
+  function blip(f){try{ac=ac||new AudioContext(); var o=ac.createOscillator(), g=ac.createGain(), t=ac.currentTime; o.frequency.setValueAtTime(f,t); o.frequency.exponentialRampToValueAtTime(f*1.6,t+.12); g.gain.setValueAtTime(.06,t); g.gain.exponentialRampToValueAtTime(.001,t+.18); o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t+.2)}catch(e){}}
+  function focus(min){
+    clearInterval(ft); var d=document.getElementById('focus'); if(d)d.remove(); if(!min)return;
+    d=document.createElement('div'); d.id='focus'; document.body.appendChild(d); var end=Date.now()+min*60000;
+    function tick(){var n=Math.max(0,Math.ceil((end-Date.now())/1000)); d.textContent=Math.floor(n/60)+':'+('0'+n%60).slice(-2); if(!n){clearInterval(ft); d.textContent='Süre doldu'; blip(520); say('Süre doldu, efendim.')}}
+    tick(); ft=setInterval(tick,500); d.onclick=function(){focus(0)};
+  }
   function ask(text){
     if(!text.trim()||busy)return;
     var k=text.match(/^\s*anahtar\s*:\s*(\S*)\s*$/i);
     if(k){store('gemini-key',k[1]); add('sys',k[1]?'Anahtar bu telefona kaydedildi.':'Anahtar silindi.'); return}
+    var c=command(text.toLocaleLowerCase('tr').trim());
+    if(c){var tc=newTurn(); add('me',text,tc); add('ai',c,tc); return}
+    blip(660);
     var t=newTurn(); add('me',text,t); turns.push({role:'user',content:text});
     var bubble=add('ai','',t); pendingActions=[];
-    var out; try{out=photo?askGemini():localReply(text)}catch(e){out='Bir sorun oluştu, efendim.'}
+    var out; try{out=(photo||/çevir|^ders\s*:/i.test(text))?askGemini():localReply(text)}catch(e){out='Bir sorun oluştu, efendim.'}
     Promise.resolve(out).then(function(r){
-      richify(bubble,r); addActions(bubble); turns.push({role:'assistant',content:r}); saveHist(); say(r);
+      richify(bubble,r); addActions(bubble); blip(880); turns.push({role:'assistant',content:r}); saveHist(); say(r);
     });
   }
   /* ---- Input ---- */
@@ -1135,4 +1185,30 @@ body:not(.booting){--rs:min(32vw,17vh,140px)}
 #set div{width:100%;max-width:360px;display:flex;flex-direction:column;gap:10px}
 #set input,#set select{width:100%;box-sizing:border-box;min-height:44px;background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:10px;padding:0 10px}
 </style>
-</body></html>
+<style>
+.extra,.hdr-actions,#chips,#modes{display:none!important}
+body{background:radial-gradient(circle at 50% 18%,#0d2b45,#040a12 62%) fixed}
+.tile,#form textarea{background:rgba(20,60,90,.28);border:1px solid rgba(79,216,255,.28);border-radius:16px;backdrop-filter:blur(10px)}
+#send{border-radius:16px}
+.reactor .coil{fill:var(--arc);opacity:.75}
+.reactor .tri{fill:none;stroke:#dff8ff;stroke-width:3;stroke-linejoin:round}
+.reactor .core{opacity:.8}
+.reactor{filter:drop-shadow(0 0 8px var(--arc)) drop-shadow(0 0 24px var(--arc))}
+.msg.me,.msg.ai{display:block;width:fit-content;max-width:85%;box-sizing:border-box;padding:10px 14px;margin:6px 0;border-radius:18px;text-align:left}
+.msg.me{margin-left:auto;background:#1677a8;color:#fff;border-bottom-right-radius:4px}
+.msg.ai{margin-right:auto;background:rgba(30,75,110,.45);border:1px solid rgba(79,216,255,.25);border-bottom-left-radius:4px}
+</style><canvas id="stars"></canvas>
+<style>
+#stars{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;opacity:.5}
+.reactor .bi{animation:pop .8s both;transform-origin:100px 100px}.reactor .b2{animation-delay:.2s}.reactor .b3{animation-delay:.4s}.reactor .b4{animation-delay:.6s}.reactor .b5{animation-delay:.8s}
+@keyframes pop{from{opacity:0;transform:scale(.3) rotate(-90deg)}}
+.msg.ai:empty::after{content:"● ● ●";color:var(--arc);animation:blink 1s infinite}@keyframes blink{50%{opacity:.2}}
+#tClock{font-size:1.6rem}
+#focus{position:fixed;inset:0;z-index:50;background:#030910;color:var(--arc);display:flex;align-items:center;justify-content:center;font-size:18vw}
+</style>
+<script>
+(function(){var c=document.getElementById('stars'),x=c.getContext('2d'),p=[];
+for(var i=0;i<40;i++)p.push([Math.random(),Math.random(),Math.random()*1.6+.4]);
+setInterval(function(){if(document.hidden)return;c.width=innerWidth;c.height=innerHeight;x.fillStyle='#4fd8ff';p.forEach(function(q){q[1]=(q[1]-q[2]*.0008+1)%1;x.beginPath();x.arc(q[0]*c.width,q[1]*c.height,q[2],0,7);x.fill()})},50)})();
+</script>
+<style>#set>div{max-height:100%;overflow:auto}</style></body></html>
